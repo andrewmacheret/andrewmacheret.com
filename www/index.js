@@ -1,7 +1,12 @@
-// highlight the download link for the visitor's OS
+// highlight the install link for the visitor's OS or browser.
+// Chrome extensions only install on desktop Chrome
 const os = /android/i.test(navigator.userAgent) ? 'android'
   : /mac/i.test(navigator.platform) && navigator.maxTouchPoints < 2 ? 'mac' : null;
-document.querySelectorAll(`[data-os="${os}"]`).forEach(a => a.classList.add('primary'));
+const ua = navigator.userAgentData;
+const browser = ua && !ua.mobile && ua.brands.some((b) => b.brand === 'Google Chrome')
+  ? 'chrome' : null;
+document.querySelectorAll(`[data-os="${os}"], [data-browser="${browser}"]`)
+  .forEach(a => a.classList.add('primary'));
 
 const list = document.querySelector('.projects');
 const projects = [...list.children];
