@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   deploy:
+    # Forks don't have AWS_ROLE_ARN, so they skip deploying
+    if: vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,5 +44,5 @@ jobs:
       - name: Invalidate CloudFront cache
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id E3GM861BKPK1L2 \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
             --paths '/*'
