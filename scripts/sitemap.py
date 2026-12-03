@@ -25,9 +25,8 @@ class LinkParser(HTMLParser):
         if tag != 'a' or not href:
             return
         url = urldefrag(urljoin(SITE, href)).url
-        # this site and its subdomains like pun., not github or mailto
-        host = urlparse(url).netloc
-        if host == DOMAIN or host.endswith('.' + DOMAIN):
+        # only this site's pages, not subdomains like pun. (a JSON API), github or mailto
+        if urlparse(url).netloc == DOMAIN:
             if url not in self.urls:
                 self.urls.append(url)
 

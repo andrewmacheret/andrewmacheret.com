@@ -34,16 +34,16 @@ Each project deploys to `projects/<name>/` from its own repo. Every deploy workf
 
 ## Redirects
 
-`cloudfront/redirect.js` is the CloudFront Function `andrewmacheret-com-redirect`, which runs on every request. It sends `www.andrewmacheret.com` to `andrewmacheret.com` with a permanent 301, so Google doesn't index the site twice.
+`cloudfront/redirect.js` is the CloudFront Function `andrewmacheret-com-redirect`, which runs on every request so Google indexes each page at one URL. It sends `www.andrewmacheret.com` to `andrewmacheret.com`, and `/projects/cube/` to `/projects/cube`, with permanent 301s. It serves `/projects/cube` from `/projects/cube/index.html` itself, because S3 would send it to the slash version with a temporary 302.
 
-S3 sends `/projects/cube` to `/projects/cube/` with a temporary 302, which Google can treat as a duplicate. So link to projects with the trailing slash, and give each page a canonical tag with the slash.
+So link to projects without the trailing slash, and give each page a canonical tag without it. Each project's deploy adds `<base href="/projects/<name>/">` to its HTML, so relative URLs still load from the project's folder. A new project needs that step too.
 
 The deploy workflow doesn't publish the function. After editing it, run:
 
 ```
 etag=$(aws --profile personal cloudfront describe-function --name andrewmacheret-com-redirect --query ETag --output text)
 etag=$(aws --profile personal cloudfront update-function --name andrewmacheret-com-redirect --if-match $etag \
-  --function-config '{"Comment":"www to apex","Runtime":"cloudfront-js-2.0"}' \
+  --function-config '{"Comment":"www to apex, no trailing slashes","Runtime":"cloudfront-js-2.0"}' \
   --function-code fileb://cloudfront/redirect.js --query ETag --output text)
 aws --profile personal cloudfront publish-function --name andrewmacheret-com-redirect --if-match $etag
 ```
@@ -70,7 +70,7 @@ For the deploy workflow:
    - `cloudfront:CreateInvalidation` on the distribution
    - for a Lambda, `lambda:GetFunction`, `lambda:GetFunctionConfiguration`, `lambda:UpdateFunctionCode` and `lambda:UpdateFunctionConfiguration` on it, plus `lambda:InvokeFunction` if the workflow runs it
 3. Set the `AWS_ROLE_ARN` repo variable to the role's ARN, and `CLOUDFRONT_DISTRIBUTION_ID` if the workflow clears a CloudFront cache. Until `AWS_ROLE_ARN` is set, the deploy job is skipped, so a fork only runs the tests.
-4. Change the bucket, paths, function name and URLs in `.github/workflows/deploy.yml`. Most are in its `env:` block, and the rest are in the upload and smoke test steps.
+4. Change the bucket, paths, function name and URLs in `.github/workflows/deploy.yml`. Most are in its `env:` block, and the rest are in the base URL, upload and smoke test steps. If your page is served from a folder URL with a trailing slash, you can delete the base URL step.
 
 For a Lambda behind an API:
 
